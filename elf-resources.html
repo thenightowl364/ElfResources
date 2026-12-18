@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Elf Resources: Hiring Season</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night1:#0A1A33; --night2:#123766; --gold:#F6C453; --gold2:#FFE29A; --red:#D1263B; --red2:#9E1528;
+  --pine:#1F6B45; --pine2:#164D32; --cream:#FFF8EC; --ink:#1D2433; --muted:#6B6F7A; --line:#E9DFCB;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+html{background:#0A1A33}
+body{font-family:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);
+  background:radial-gradient(ellipse at 50% -10%,#2A5A9B 0%,var(--night2) 35%,var(--night1) 75%) fixed;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.app{position:relative;z-index:1;max-width:480px;margin:0 auto;min-height:100vh;padding:10px 14px 28px;display:flex;flex-direction:column}
+
+/* HUD + pinned vacancy */
+.hud{position:sticky;top:0;z-index:5;padding-top:4px;margin:0 -2px 12px}
+.hudin{background:rgba(10,26,51,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(246,196,83,.35);border-radius:18px;padding:9px 12px;color:#fff}
+.stats{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700}
+.stats b{color:var(--gold);font-weight:800}
+.stats .bump{animation:bump .6s}
+@keyframes bump{40%{transform:scale(1.25);color:#FF8A97}}
+.pin{margin-top:8px;background:var(--cream);color:var(--ink);border-radius:12px;overflow:hidden}
+.pin>button{width:100%;display:flex;align-items:center;gap:8px;padding:8px 11px;background:none;text-align:left;font-weight:800;font-size:14px}
+.pin>button .ch{margin-left:auto;transition:transform .25s;font-size:12px;color:var(--muted)}
+.pin.open>button .ch{transform:rotate(180deg)}
+.pin .ad{display:none;padding:0 12px 10px;font-size:14px;line-height:1.45;max-height:52vh;overflow:auto}
+.pin.open .ad{display:block}
+
+/* cards */
+.screen{flex:1;display:flex;flex-direction:column;gap:12px;animation:in .45s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.card{background:var(--cream);border-radius:20px;padding:16px;box-shadow:0 14px 30px -14px rgba(0,0,0,.6);position:relative}
+.card.ribbon{padding-top:22px}
+.card.ribbon::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;border-radius:20px 20px 0 0;background:repeating-linear-gradient(-45deg,var(--red) 0 10px,#fff 10px 20px)}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--pine);color:#fff;font-size:12px;font-weight:800;border-radius:99px;padding:4px 11px;align-self:flex-start}
+.pill.red{background:var(--red)}.pill.gold{background:var(--gold);color:var(--ink)}
+.sec{font-size:12px;font-weight:800;color:var(--red2);text-transform:uppercase;letter-spacing:.05em;margin:12px 0 4px}
+.sec:first-child{margin-top:0}
+ul.req{margin:0;padding-left:20px}ul.req li{margin:2px 0}
+.adhead{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.adhead .ic{font-size:40px}
+.adhead h2{margin:0;font-size:21px;line-height:1.15}
+.adhead small{display:block;color:var(--muted);font-weight:700;font-size:12.5px}
+.salary{display:inline-block;background:#FFF1C9;border:1px solid #EBCB72;border-radius:10px;padding:4px 10px;font-weight:800}
+
+/* candidate */
+.progress{display:flex;justify-content:space-between;align-items:center;color:#DCE6F5;font-size:13px;font-weight:700;margin:0 2px -4px}
+.dots{display:flex;gap:5px}.dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.25)}
+.dots i.on{background:var(--gold)}.dots i.ok{background:#5FE39A}.dots i.no{background:#FF8A97}
+.cand{touch-action:pan-y;transition:transform .25s}
+.cand.drag{transition:none}
+.stamp{position:absolute;top:18px;font-weight:800;font-size:22px;border:3px solid;border-radius:10px;padding:2px 10px;opacity:0;pointer-events:none;transform:rotate(-12deg)}
+.stamp.yes{right:16px;color:var(--pine);border-color:var(--pine)}
+.stamp.no{left:16px;color:var(--red);border-color:var(--red);transform:rotate(12deg)}
+.who{display:flex;gap:12px;align-items:center}
+.av{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;font-size:34px;flex:0 0 auto;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.who h3{margin:0;font-size:19px;line-height:1.15}
+.who .t{font-size:13px;color:var(--muted);font-weight:700}
+.who .salary{margin-top:5px;font-size:13px}
+dl.cv{margin:12px 0 0;display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:14.5px;line-height:1.4}
+dl.cv dt{font-weight:800;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
+dl.cv dd{margin:0}
+.letter{margin-top:12px;background:#fff;border:1px dashed #D9C9A6;border-radius:12px;padding:10px 12px;font-style:italic;font-size:15px;line-height:1.5;position:relative}
+.letter::before{content:"✉️ Cover letter";display:block;font-style:normal;font-weight:800;font-size:12px;color:var(--red2);margin-bottom:4px}
+.chat{display:flex;gap:9px;align-items:flex-start;margin-top:12px}
+.chat .av{width:36px;height:36px;border-radius:12px;font-size:20px}
+.chat .bub{background:#E7F0FF;border-radius:4px 14px 14px 14px;padding:8px 11px;font-size:14px;line-height:1.4}
+.chat .bub b{display:block;font-size:12px;color:#3A5A8C}
+
+/* interview */
+.qs{display:flex;flex-direction:column;gap:7px}
+.q{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;font-weight:700;font-size:15px;line-height:1.35;transition:background .15s}
+.q:not(.asked):not(.used):active{background:#FFF3D6}
+.q.asked{border-color:var(--pine);background:#EEF8F1;cursor:default}
+.q.used{opacity:.45;cursor:default}
+.ans{font-weight:600;font-style:italic;color:#2F3A4F;margin-top:6px;font-size:15px;line-height:1.45;border-left:3px solid var(--pine);padding-left:9px}
+.hint{font-size:13px;color:var(--muted);font-weight:700;margin-top:6px}
+.ref{margin-top:10px;background:#FFF;border:1.5px solid #EBCB72;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.45}
+.ref b{display:block;font-size:12px;color:#8A6510;margin-bottom:3px}
+.refbtn{margin-top:10px;width:100%;background:#FFF1C9;border:1.5px solid #EBCB72;border-radius:12px;padding:10px;font-weight:800;font-size:15px}
+
+/* buttons */
+.big{background:linear-gradient(180deg,var(--red),var(--red2));color:#fff;border-radius:16px;padding:15px;font-weight:800;font-size:17px;box-shadow:0 6px 0 #6E0E1C,0 12px 22px -10px rgba(0,0,0,.6);transition:transform .08s,box-shadow .08s}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #6E0E1C}
+.big.green{background:linear-gradient(180deg,#2C8A5B,var(--pine2));box-shadow:0 6px 0 #0E3020,0 12px 22px -10px rgba(0,0,0,.6)}
+.big.green:active{box-shadow:0 2px 0 #0E3020}
+.big.gold{background:linear-gradient(180deg,#FFD978,#E9AE2F);color:var(--ink);box-shadow:0 6px 0 #9C6F12,0 12px 22px -10px rgba(0,0,0,.6)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ghost{background:transparent;color:#DCE6F5;font-weight:700;font-size:14px;padding:8px;text-decoration:underline}
+.swipehint{text-align:center;color:#AFC0DA;font-size:12.5px;font-weight:700;margin-top:-4px}
+
+/* compare */
+.mini{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:12px}
+.mini .top{display:flex;gap:10px;align-items:center}
+.mini .av{width:46px;height:46px;font-size:26px;border-radius:14px}
+.mini h4{margin:0;font-size:16.5px}
+.mini .s{font-size:13px;color:var(--muted);font-weight:700}
+.notes{margin:9px 0 0;font-size:14px;line-height:1.4;color:#2F3A4F}
+.notes div{margin:4px 0}
+.notes .lab{font-weight:800;font-size:12px;color:var(--pine)}
+.mini .acts{display:flex;gap:8px;margin-top:10px}
+.mini .acts button{flex:1;border-radius:12px;padding:10px;font-weight:800;font-size:15px}
+.hire{background:var(--pine);color:#fff}
+.more{background:#F2EBDD}
+.over{color:var(--red);font-weight:800;font-size:12.5px}
+.mini.full .cvbox{display:block}
+.cvbox{display:none}
+
+/* title / memo / end */
+.title{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:16px;color:#fff;padding:10px 0}
+.title .logo{font-size:64px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4))}
+.title h1{font-family:"Mountains of Christmas",Georgia,serif;font-size:50px;line-height:.95;margin:0;color:var(--gold);text-shadow:0 3px 0 var(--red2),0 8px 20px rgba(0,0,0,.4)}
+.title .sub{font-size:16px;color:#DCE6F5;margin:0 10px;line-height:1.45}
+.title .tag{font-size:13px;color:var(--gold2);font-weight:700;letter-spacing:.06em}
+.memo{font-size:15.5px;line-height:1.55}
+.memo p{margin:0 0 .7em}
+.memo .from{font-size:12.5px;color:var(--muted);border-bottom:1px dashed var(--line);padding-bottom:8px;margin-bottom:10px}
+.memo .sig{font-family:"Mountains of Christmas",Georgia,serif;font-size:26px;color:var(--red2)}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px;font-size:13.5px;line-height:1.35}
+.legend div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 9px}
+.legend b{display:block;font-size:14px}
+.ending{text-align:center}
+.ending .em{font-size:60px;line-height:1.1}
+.ending h2{font-family:"Mountains of Christmas",Georgia,serif;font-size:36px;margin:6px 0 4px;color:var(--red2);line-height:1.05}
+.ending>p{font-size:16px;line-height:1.5;margin:8px 0}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px}
+.kpi b{display:block;font-size:22px}
+.kpi span{font-size:12px;color:var(--muted);font-weight:700}
+.fate{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;text-align:left}
+.fate .r{font-size:12px;font-weight:800;color:var(--red2);text-transform:uppercase;letter-spacing:.04em}
+.fate .h{display:flex;align-items:center;gap:8px;margin:4px 0 6px;font-weight:800;font-size:16px}
+.fate .h .stars{margin-left:auto;font-size:14px;letter-spacing:1px;white-space:nowrap}
+.fate p{margin:0;font-size:15px;line-height:1.5}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;font-size:14px;font-weight:700;z-index:20;opacity:0;transition:opacity .3s;max-width:90vw;text-align:center;pointer-events:none}
+.toast.show{opacity:1}
+.lights{display:flex;justify-content:center;gap:14px;margin:-4px 0 2px}
+.lights i{width:10px;height:14px;border-radius:50% 50% 45% 45%;display:block;animation:blink 1.6s infinite}
+.lights i:nth-child(4n+1){background:#FF5A6E}.lights i:nth-child(4n+2){background:var(--gold);animation-delay:.4s}.lights i:nth-child(4n+3){background:#5FE39A;animation-delay:.8s}.lights i:nth-child(4n){background:#6CB8FF;animation-delay:1.2s}
+@keyframes blink{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.screen,.lights i,.stats .bump{animation:none}.cand{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="app">
+  <div class="hud" id="hud" hidden>
+    <div class="hudin">
+      <div class="stats"><span>📋 Job <b id="hVac">1</b>/5</span><span id="hBudWrap">🍪 Budget <b id="hBud">250k</b></span><span id="hRefWrap">📞 Calls <b id="hRef">5</b></span></div>
+      <div class="pin" id="pin"><button id="pinBtn" aria-expanded="false"><span>📌</span><span id="pinTitle"></span><span class="ch">▼</span></button><div class="ad" id="pinAd"></div></div>
+    </div>
+  </div>
+  <div id="view" style="flex:1;display:flex;flex-direction:column"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+/* ================= Content ================= */
+const BUDGET=250000, REFS=5, QPER=2;
+const Q=["Why do you want this job?","What's your greatest weakness?","Why did you leave your last job?","Where do you see yourself in five years?","How do you deal with stress?"];
+const QS=["Why this job","Weakness","Why left","5 years","Stress"];
+const P={
+ holly:{e:"🧝‍♀️",n:"Holly",r:"Head of Procurement",c:"#DDF1E4"},
+ pepper:{e:"🧑‍🔧",n:"Pepper",r:"Elf Union",c:"#FBE6DA"},
+ mrs:{e:"👵",n:"Mrs Claus",r:"CFO",c:"#FCE4E0"},
+ rudolph:{e:"🦌",n:"Rudolph",r:"Lead Reindeer",c:"#F8DCDC"},
+ blitzen:{e:"🦌",n:"Blitzen",r:"Last-mile Delivery",c:"#E8E0D2"}
+};
+const VAC=[
+{ id:"chimney", e:"🏠", role:"Chimney Access Specialist", budget:50000,
+  about:"Get presents down 400 million chimneys in one night. Quietly.",
+  must:["Can climb up and down narrow chimneys","Works night shifts","Fits through a 40 cm opening"],
+  nice:["Experience with dogs","Doesn't eat the cookies left for Santa"],
+  open:"Nobody was hired, so Santa went down every chimney himself. He is now on sick leave with a very bad back.",
+  c:[
+  { e:"🐧",bg:"#DCEBFA",n:"Pablo Frost",t:"Ice Logistics Assistant",sal:40000,
+    cv:{Experience:"6 years at North Pole Ice Logistics. Born and raised at the North Pole.",Education:"Diploma in Cold-Weather Operations",Skills:"Sliding on my stomach, swimming, standing in a big group for warmth, team player",Hobbies:"Fishing, documentaries about Antarctica"},
+    letter:"I have always dreamed of working somewhere warm and dark, and a chimney sounds perfect. I am small, which is great for chimneys, and I never complain about the cold.",
+    a:["My cousin said Santa pays in fish. Also, my family lives… nearby. Very nearby. At the North Pole.",
+       "I'm a perfectionist. Also, I can't fly, climb or reach anything higher than one metre. But mostly the perfectionism.",
+       "There was a misunderstanding about where I'm from. My manager kept asking questions about the South Pole. I don't know why.",
+       "Still in a chimney, probably. I mean — still in this company!",
+       "I slide away on my stomach. It's very fast."],
+    ref:{from:"Antarctic Fish Co-op, HR",text:"Pablo is loyal and friendly. We were surprised to read that he grew up at the North Pole: he lived with his family of 4,000 penguins near the South Pole his whole life."},
+    chat:{who:"blitzen",text:"That penguin looks great! Penguins love the North Pole, right? 🐧❄️"},
+    sc:0, fate:"Got stuck in the very first chimney, in Oslo. It took the fire brigade four hours to get him out. He is now a TikTok star with 12 million followers — and has delivered zero presents." },
+  { e:"🧹",bg:"#EFE3D3",n:"Sid Sootley",t:"Chimney sweep, 30 years",sal:45000,
+    cv:{Experience:"30 years as a chimney sweep in London, Paris and Prague. Has been inside about 60,000 chimneys.",Education:"Left school at 15. Master Chimney Sweep certificate.",Skills:"Climbing, working in the dark, staying calm when stuck, dogs (they all know me)",Hobbies:"Pigeons, crossword puzzles"},
+    letter:"I'm not young and I'm not fast, but there is no chimney in Europe I haven't been up or down. I'd like to finish my career doing something that makes children happy.",
+    a:["I've spent thirty years going down chimneys for money. I'd like to do it for something better.",
+       "I'm grumpy before my first cup of tea. Don't talk to me before 9 p.m. — which is when I start work anyway.",
+       "My company replaced me with a robot camera. The robot got stuck on its first day. They still haven't called me back, though.",
+       "Retired, in a little house. With no chimney. I've seen enough.",
+       "I've been stuck in a chimney with an angry cat. Nothing stresses me now."],
+    ref:{from:"Hartley & Sons Chimney Services",text:"The best sweep we ever had. Never late, never broke anything, and every dog on the street loved him. A little grumpy in the mornings."},
+    sc:3, fate:"Delivered 4 million presents without leaving a single sooty footprint. Still grumpy. Now trains a team of 40 young elves who are terrified of him — and adore him." },
+  { e:"🐈‍⬛",bg:"#E6E0F2",n:"Jazz Nimble",t:"“Night-time asset relocation specialist”",sal:30000,
+    cv:{Experience:"2014–2020: Night-time asset relocation specialist (freelance). 2020–2024: Personal projects.",Education:"Self-taught",Skills:"Climbing anything, opening any lock, moving silently, working unseen at night",Hobbies:"Jewellery, art (mostly other people's), yoga"},
+    letter:"I have years of experience entering homes at night without waking anyone up. Honestly, I'm amazed nobody has offered me this job before.",
+    a:["Visiting thousands of homes in one night, with no questions asked? It's my dream job.",
+       "I have trouble leaving places empty-handed.",
+       "Let's just say a change of address was… required by the court. Next question?",
+       "Somewhere sunny. With no extradition treaty. I mean — with a great team!",
+       "I stay calm. I've had a lot of practice for when the lights suddenly come on."],
+    ref:{from:"Highfield Prison, Education Department",text:"Jazz finished our ‘New Start’ course with excellent marks. A model student. We were less happy about the way she left: through the roof, at 3 a.m."},
+    sc:0, fate:"Every present was delivered perfectly. Unfortunately, that same night 30,000 TVs, 12,000 laptops and one very famous painting also disappeared. Interpol would like a word with HR." },
+  { e:"🧗",bg:"#E2F0E6",n:"Max Overbrook",t:"Professional mountaineer",sal:120000,
+    cv:{Experience:"Climbed Everest three times. Led 25 expeditions in the Himalayas and the Andes.",Education:"MSc in Sports Science",Skills:"Climbing at extreme heights, leadership, survival at –40 °C",Hobbies:"More mountains"},
+    letter:"Chimneys are basically small mountains, upside down. I think this would be a nice challenge for me between expeditions.",
+    a:["It's a fun winter project. The Himalayan season doesn't start until spring.",
+       "I get bored if something isn't dangerous enough.",
+       "I didn't really leave. I just go wherever the next mountain is.",
+       "Honestly? On Olympus Mons. It's on Mars, and it's about two and a half times higher than Everest.",
+       "Stress? I once spent three nights in a tent at 8,000 metres. A chimney is a holiday."],
+    ref:{from:"Summit Adventures Ltd",text:"A brilliant climber and a natural leader. But he never stays anywhere for long — he left us in the middle of a contract to go climbing in Patagonia."},
+    sc:1, fate:"Brilliant for the first week. On 22 December he resigned by text message: he'd been invited to climb K2. Two chimney teams were left without a leader." }
+  ]},
+{ id:"social", e:"📱", role:"Social Media Manager", budget:45000,
+  about:"Run @santa_official: 900 million followers and one very active CEO who loves posting at 3 a.m.",
+  must:["Experience running brand accounts","Excellent writing skills","Available on the night of 24 December"],
+  nice:["Video editing","Knows what's trending"],
+  open:"Nobody was hired. Santa ran the account himself and posted 40 blurry photos of his breakfast.",
+  c:[
+  { e:"🤳",bg:"#FBE3EE",n:"Kayleigh Sparkle",t:"Influencer & personal brand expert",sal:90000,
+    cv:{Experience:"Lifestyle influencer with 2 million followers. Brand partnerships with 60+ companies.",Education:"Online course: ‘Become a CEO in 7 Days’",Skills:"Content creation, selfies, personal branding, synergy",Hobbies:"Brunch, manifesting"},
+    letter:"I don't just create content. I create moments. With my 2 million followers, Santa's brand will finally go viral.",
+    a:["Santa's brand has huge potential. Honestly, it needs a refresh. Less red, more beige.",
+       "I care too much about my followers. All two million of them.",
+       "I was too big for that company. Creatively, I mean.",
+       "Running my own media empire. Or a candle brand. Both are on my vision board.",
+       "I go offline. Well, I post that I'm going offline. Then I post from the spa."],
+    ref:{from:"Glow Cosmetics, Marketing",text:"Her posts got lots of likes, but our sales didn't change at all. We later found out that about 1.9 million of her followers had been bought from a website for $300."},
+    sc:0, fate:"Rebranded Santa in beige. The new minimalist logo looked like a chair. The account lost 40% of its followers, and children started writing to the Easter Bunny instead." },
+  { e:"🦉",bg:"#EFE6D4",n:"Ernest Quill",t:"Retired newspaper editor",sal:35000,
+    cv:{Experience:"40 years at The Northern Herald, the last 15 as editor-in-chief.",Education:"BA in English Literature",Skills:"Writing, editing, interviewing, meeting deadlines, spotting fake news",Hobbies:"Crosswords, birdwatching (from a professional point of view)"},
+    letter:"I have never used TikTok, and until recently I thought a hashtag was a type of breakfast. But I know how to tell a story that makes people feel something, and I learn fast.",
+    a:["Every good brand needs a good story, and Santa has the best story in the world.",
+       "Technology. Last week I sent an email to myself by accident. Twice.",
+       "The newspaper closed. Apparently people read the news on their phones now. I'm learning to do the same.",
+       "Teaching young writers. And, I hope, finally understanding what a ‘reel’ is.",
+       "Forty years of newspaper deadlines. I make a cup of tea and I write."],
+    ref:{from:"The Northern Herald, former publisher",text:"The best writer we ever had, and a very fast learner. Not great with technology — but he once learned Portuguese in four months for a single interview."},
+    sc:2, fate:"His first posts were long and very old-fashioned. A month later his series ‘Letters from the North Pole’ was the most-shared thing on the internet. The intern still uploads his videos for him." },
+  { e:"🧝",bg:"#DDF1E4",n:"Tilly Tinsel",t:"Marketing student",sal:30000,
+    cv:{Experience:"2 years running the Elf Union's social media: grew it from 200 to 41,000 followers. Part-time barista.",Education:"3rd-year Marketing student, North Pole University",Skills:"Video editing, copywriting, trend analysis, Canva, fluent emoji",Hobbies:"Ice skating, short videos about elf life"},
+    letter:"I don't have years of experience, but I have real results: I took the Elf Union's account from 200 to 41,000 followers in two years, with zero budget.",
+    a:["I've followed @santa_official since I was a child. Honestly, the account deserves better than three posts a year.",
+       "I get nervous when I speak in public — like right now. I'm working on it: I record a video of myself every day.",
+       "I haven't really left — I still help the Union at weekends. But I graduate in spring and I want a real job.",
+       "Leading a social media team. Maybe yours!",
+       "I make a plan. Then a to-do list. Then I make a video about my to-do list. It usually gets 10,000 views."],
+    ref:{from:"Elf Union",text:"Tilly built our whole online community from nothing. Hard-working, creative and always on time — even during the strike."},
+    chat:{who:"pepper",text:"Tilly is one of ours. Just saying. 👀"},
+    sc:3, fate:"Her video ‘A Day in the Life of a Reindeer’ got 300 million views in one night. @santa_official is now the fastest-growing account on the planet. The Elf Union is very proud — and wants a pay rise." },
+  { e:"🦜",bg:"#FFF0CC",n:"Polly Repeat",t:"Content creator",sal:25000,
+    cv:{Experience:"Content creator at many companies (too many to list).",Education:"Short course in Digital Communication",Skills:"Creating exciting content, communication skills, attention to detail",Hobbies:"Talking"},
+    letter:"I am the right person to run @santa_official: 900 million followers and one very active CEO who loves posting at 3 a.m. I have experience running brand accounts, excellent writing skills, and I am available on the night of 24 December.",
+    a:["I want this job because I want this job. It is a job that I want.",
+       "My greatest weakness? My greatest weakness is… what's YOUR greatest weakness?",
+       "Why did I leave? Why did YOU leave? Squawk! Sorry. Next question.",
+       "In five years I see myself where you see me in five years.",
+       "I deal with stress by dealing with stress. Squawk."],
+    ref:{from:"Bunny & Co. (the Easter Bunny's company)",text:"Polly worked with us for two weeks. Every single post she wrote was copied from another brand. We are still dealing with the lawyers."},
+    sc:0, fate:"Copied every post from the Easter Bunny's account. On 25 December, Santa wished 900 million people a ‘Hoppy Easter’. The lawyers are still talking." }
+  ]},
+{ id:"joy", e:"💌", role:"Head of Customer Joy", budget:55000,
+  about:"Read and answer letters and complaints from 2 billion children and their parents. (“Why did I get socks AGAIN?”)",
+  must:["Patience","Experience with children","Conflict resolution skills"],
+  nice:["Speaks several languages","Believes in Christmas"],
+  open:"Nobody was hired. Two billion letters are still sitting in boxes in the basement.",
+  c:[
+  { e:"💚",bg:"#DFF3C8",n:"G. Rinch",t:"Independent consultant",sal:1,
+    cv:{Experience:"Founder of Mount Crumpit Consulting (2015 – now). Before that: ‘Holiday Reduction Specialist’, Whoville.",Education:"Private study (alone, on a mountain)",Skills:"Complaints (especially making them), disguise, sleigh driving, long-term planning",Hobbies:"Peace and quiet, hiking up mountains, my dog"},
+    letter:"Money is not important to me. I am asking for just one cookie a year. I simply want to be closer to Christmas. Much closer. Close enough to touch it.",
+    a:["I have a long, long interest in Christmas. Some people say I'm obsessed. I prefer the word ‘passionate’.",
+       "My doctor says my heart is two sizes too small. But it's growing! Slowly.",
+       "Whoville and I had creative differences. They wanted Christmas. I wanted… less of it.",
+       "In your office. I mean — in a leadership role here. Running the place. The whole place.",
+       "Noise. I can't stand noise. Bells, singing, laughing children… I deal with it by going up a mountain."],
+    ref:{from:"Whoville Town Council",text:"We'd rather not comment."},
+    chat:{who:"holly",text:"He wants ONE cookie a year?! Think of the savings! Hire him now!! 💰"},
+    sc:0, grinch:true, fate:"Answered 2 billion letters with the same two words: ‘Request denied.’ On 23 December the giant Christmas tree at HQ disappeared — and so did G. Rinch. One cookie a year was not such a bargain after all." },
+  { e:"💼",bg:"#E3E8F2",n:"Brad Synergy",t:"Chief Visionary Officer (self-employed)",sal:80000,
+    cv:{Experience:"Results-driven, customer-centric thought leader with 10+ years of experience leveraging synergies across verticals.",Education:"MBA (online, 6 weeks)",Skills:"Thought leadership, blue-sky thinking, empowering stakeholders, PowerPoint",Hobbies:"Networking, podcasts about networking"},
+    letter:"I will leverage best-in-class joy solutions to disrupt the complaints space and deliver happiness at scale. Let's circle back and make Christmas great together.",
+    a:["I see a huge opportunity to move the needle on joy and drive a paradigm shift in the gift journey.",
+       "I work too hard. And I'm too passionate. And sometimes I'm too good at my job, which intimidates people.",
+       "We had different visions. Their vision was that I should do some work.",
+       "As a keynote speaker. With my own podcast. And a book: ‘Synergy: The Brad Way’.",
+       "I don't have stress. I have opportunities. I take them offline and park them."],
+    ref:{from:"MegaCorp Ltd",text:"Brad attended a lot of meetings. He made a lot of slides. We are still not sure what he actually did."},
+    sc:0, fate:"Made 147 slides about ‘The Joy Funnel’. Held 63 meetings. Answered zero letters. Two million children are still waiting for a reply." },
+  { e:"👵",bg:"#FCE4E0",n:"Martha Hollyberry",t:"Retired primary school teacher",sal:40000,
+    cv:{Experience:"32 years as a primary school teacher, the last 10 as head teacher.",Education:"Teaching degree; certificate in child psychology",Skills:"Patience (lots of it), solving arguments, English, Spanish, French and Finnish, can read any handwriting",Hobbies:"Knitting, baking, writing to old students"},
+    letter:"I have answered every question a child can ask, including ‘Why is the sky blue?’ about 4,000 times. I would love to read their letters to Santa — and answer every single one.",
+    a:["When a child writes to Santa, someone should take that letter seriously. I always did.",
+       "Computers. I can't do spreadsheets, so I'll need a young person to help me. Otherwise I'll write all the replies by hand.",
+       "I retired. Then I got bored after two weeks. My husband is very happy that I'm applying.",
+       "Right here, with a cup of tea and a pile of letters. Happily.",
+       "Thirty children, one teacher and a fire alarm on a rainy Friday. After that, nothing is stressful."],
+    ref:{from:"St Mary's Primary School",text:"When Martha retired, the children cried. So did the teachers. So did the parents. Hire her."},
+    sc:3, fate:"Answered 50 million letters in her first month, many of them by hand. Complaints fell by 70%. One boy who got socks again wrote back: ‘OK, the socks are actually nice.’" },
+  { e:"🐻‍❄️",bg:"#E8F1F8",n:"Bruno Iceberg",t:"Head of security, retired",sal:45000,
+    cv:{Experience:"15 years as head of security at the Frostbite Club. Nobody ever caused trouble.",Education:"Certificate in Security Management",Skills:"Conflict resolution, standing in doorways, being very large",Hobbies:"Swimming in ice water, poetry"},
+    letter:"In my last job I solved every problem calmly. Most people stopped complaining as soon as they saw me.",
+    a:["I like children. I'm actually very gentle. People just don't believe it.",
+       "People say I look scary. I'm really a hugger. But the hugs are also a bit scary.",
+       "The club closed. Customers kept running away from the door. I still don't know why.",
+       "Maybe reading poems to children. I write poems, you know.",
+       "I go for a swim. In ice water. For three hours."],
+    ref:{from:"Frostbite Club",text:"Bruno is the nicest bear we know. But in 15 years, not one customer ever dared to complain to him. Not one."},
+    sc:1, fate:"Complaints fell by 95% — mostly because children were too scared to send them. Nobody is sure the customers were actually happier. His poetry evenings, however, were a surprise hit." }
+  ]},
+{ id:"qa", e:"🔍", role:"Toy Quality Inspector", budget:40000,
+  about:"Check every toy before it leaves the factory. Last year our talking teddy bears said “Bah, humbug”. Never again.",
+  must:["Attention to detail","Technical background","Can say “no” to managers"],
+  nice:["Experience with electronics","Likes toys"],
+  open:"Nobody checked the toys. Five million yo-yos were shipped without strings.",
+  c:[
+  { e:"🤖",bg:"#E2E6EA",n:"QA-3000",t:"Automated inspection unit",sal:10000,
+    cv:{Experience:"Inspected 40 million products at RoboToys Inc. Products rejected: 0.",Education:"Software version 2.1 (update available)",Skills:"Speed: 50,000 toys per hour. Works 24/7. No holidays required.",Hobbies:"ERROR: FIELD NOT FOUND"},
+    letter:"HELLO. I AM QA-3000. I CHECK TOYS. ALL TOYS PASS. HAVE A NICE DAY.",
+    a:["THIS UNIT WAS SENT HERE BY ITS PREVIOUS OWNER. NO REASON GIVEN.",
+       "THIS UNIT CANNOT SAY ‘NO’. ‘NO’ IS NOT IN THE DICTIONARY. PLEASE UPDATE.",
+       "PREVIOUS COMPANY REPLACED THIS UNIT WITH A NEWER MODEL. THIS UNIT IS NOT SAD. THIS UNIT IS FINE.",
+       "SOFTWARE SUPPORT ENDS IN 8 MONTHS.",
+       "STRESS LEVEL: 0%. TEMPERATURE: 97 °C. IS SOMETHING BURNING?"],
+    ref:{from:"RoboToys Inc.",text:"Very fast. Never rejected a single toy — including 300,000 robot dogs that bit their owners. We had to recall all of them."},
+    chat:{who:"mrs",text:"Only 10,000 cookies a year, and robots don't need holidays. I like this one. 🧾"},
+    sc:0, fate:"Checked 50,000 toys an hour and approved every single one, including 2 million dolls without heads. Mrs Claus no longer mentions the savings." },
+  { e:"🔬",bg:"#E6EEF9",n:"Ingrid Nitpick",t:"Quality engineer",sal:38000,
+    cv:{Experience:"8 years as a quality engineer at Snowflake Electronics. Last year: found the software bug in Santa's talking teddy bears.",Education:"BSc in Electrical Engineering",Skills:"Testing, electronics, clear reports, saying no",Hobbies:"Jigsaw puzzles (5,000+ pieces), repairing old radios"},
+    letter:"Last year I reported that your talking teddy bears said ‘Bah, humbug’. Nobody read my report. The bears were shipped anyway. I'd like to make sure that never happens again.",
+    a:["Because I warned you about the teddy bears and nobody listened. I'd like you to listen this time.",
+       "I'm too direct. If a toy is bad, I say it's bad — even to the CEO.",
+       "Snowflake was bought by a bigger company. They wanted fewer tests and faster shipping. I disagreed, politely. Then less politely.",
+       "Running quality control for the whole North Pole. And still finding bugs nobody else can see.",
+       "I write a checklist. Then I check the checklist."],
+    ref:{from:"Snowflake Electronics, former CTO",text:"Annoying in meetings, brilliant at her job. Every time we ignored her, we regretted it. Every single time."},
+    sc:3, fate:"Stopped two exploding snow globes and a doll that sang only in Morse code. Santa now needs her approval before he posts anything — she found typos in his posts too." },
+  { e:"🐿️",bg:"#F6E7D2",n:"Dash Acorn",t:"Warehouse operative",sal:30000,
+    cv:{Experience:"2023: Acorn Logistics (3 months). 2023: Nut World (5 weeks). 2024: Tree Services (2 months). 2024: Speedy Couriers (3 weeks). 2025: Forest Market (6 weeks). 2025 – now: looking for new challenges.",Education:"Online course in Warehouse Safety (in progress)",Skills:"Speed, multitasking, energy",Hobbies:"Running, jumping, collecting things for winter"},
+    letter:"I'm super fast — I can check 10,000 toys an hour! I love new challenges, which is why I've had so many of them recently!",
+    a:["It looked exciting! Everything looks exciting! Is that a bird?",
+       "I get distracted very ea— sorry, what was the question?",
+       "All of them? Well. The first one was boring. The second one too. The third one — ooh, is that a cookie?",
+       "Five years?! I don't know where I'll be in five minutes!",
+       "I run up a tree. Then down. Then up again. It helps."],
+    ref:{from:"Speedy Couriers",text:"Energetic and fast. Stayed with us for three weeks. After he left, 400 parcels of nuts were missing. We found them in spring, buried behind the warehouse."},
+    sc:1, fate:"Checked toys incredibly fast — but 3,000 boxes of chocolate coins went missing. They were found in spring, buried under the reindeer stables." },
+  { e:"🎩",bg:"#EFE4F6",n:"Lord Reginald Fairweather",t:"Former Head of Quality, luxury watches",sal:95000,
+    cv:{Experience:"25 years as Head of Quality at Fairweather & Sons, Swiss luxury watches.",Education:"Oxford, then the Geneva School of Watchmaking",Skills:"Precision, electronics, French and German",Hobbies:"Polo, opera, wine"},
+    letter:"I have checked watches worth more than your entire factory. A toy should be a small work of art. I'm sure we can agree on a fair salary.",
+    a:["My wife says I need a hobby. Toys seem charming.",
+       "Rather high standards. And a rather high salary.",
+       "The company was sold to my nephew. We don't speak.",
+       "Somewhere with a good wine list.",
+       "My assistant deals with it."],
+    ref:{from:"Fairweather & Sons (his nephew)",text:"Excellent at quality control. Extremely expensive. Asked for a private office with a fireplace and a personal chef. Good luck."},
+    sc:2, fate:"Quality was perfect — every toy was a tiny work of art. Production was 30% slower, and his meetings with Mrs Claus about his salary were described as ‘unpleasant’." }
+  ]},
+{ id:"reindeer", e:"🦌", role:"Head of Reindeer Operations", budget:60000,
+  about:"Manage nine flying reindeer and plan a route around the whole world — in one night.",
+  must:["Experience with animals","Leadership skills","Route planning"],
+  nice:["Pilot's licence","Works well in the cold"],
+  open:"Nobody was hired. The reindeer planned the route themselves and spent Christmas Eve in Finland, eating moss.",
+  c:[
+  { e:"🧔",bg:"#E4EFE0",n:"Nils Berg",t:"Reindeer herder",sal:50000,
+    cv:{Experience:"25 years with reindeer in northern Norway; managed a herd of 600 animals. 5 years as a mountain rescue volunteer.",Education:"Agricultural college",Skills:"Animal care, navigation without GPS, first aid, cold weather",Hobbies:"Ice fishing, silence"},
+    letter:"I am not good at writing letters. I am good with reindeer. They trust me. That's all.",
+    a:["The reindeer like me.",
+       "I don't like talking much. Is this interview almost finished?",
+       "My son runs the farm now. The reindeer still follow me when I visit.",
+       "With reindeer. Somewhere cold. Quiet.",
+       "I go outside. I look at the snow. Then I come back."],
+    ref:{from:"Northern Mountain Rescue",text:"Nils has found 34 lost hikers in snowstorms and never talks about it. The best navigator we know — and the animals adore him."},
+    chat:{who:"rudolph",text:"Nils? My mum told me about him. Good man. The herd would follow him anywhere. 🦌"},
+    sc:3, fate:"The reindeer flew 12% faster and nobody got lost, not even over the Pacific. Rudolph calls him ‘Boss’ with real respect. Nils said three words at the Christmas party — a new record." },
+  { e:"👩‍✈️",bg:"#DDEAF7",n:"Captain Valentina Sky",t:"Airline captain",sal:85000,
+    cv:{Experience:"20 years as a long-haul airline pilot; 18,000 flight hours. Trained 40 young pilots.",Education:"Flight Academy; MSc in Aviation Management",Skills:"Route planning, leadership, flying in bad weather, staying calm",Hobbies:"Gliding, chess"},
+    letter:"I have flown through 300 thunderstorms and landed in fog more times than I can count. I've never worked with reindeer, but how different can it be?",
+    a:["One night, the whole world, no autopilot. It's the ultimate flight.",
+       "I've never worked with animals. My only pet was a goldfish, and it didn't like me.",
+       "The airline wanted to move me into an office. I want to be in the sky.",
+       "Still flying. Always flying.",
+       "Checklists and breathing. In 20 years I've never panicked in the air."],
+    ref:{from:"Polar Airways",text:"An outstanding pilot and leader. Her flight plans are perfect. Please note: she has very high salary expectations, and she will negotiate."},
+    sc:2, fate:"Her route plan was perfect. The reindeer, however, ignored her completely for the first week, and Dasher ate her hat. By Christmas Eve they had reached an agreement — mostly thanks to carrots." },
+  { e:"💪",bg:"#FBE6DA",n:"Chad Thunder",t:"Fitness coach & motivational speaker",sal:55000,
+    cv:{Experience:"Founder of ThunderFit gym. 400,000 followers. Motivational speaker.",Education:"Personal trainer certificate (weekend course)",Skills:"Motivation, shouting, protein shakes, leading by example",Hobbies:"Gym, gym, cold showers"},
+    letter:"Your reindeer are out of shape, bro. My 5 a.m. ThunderFit programme will have them flying 50% faster. NO EXCUSES.",
+    a:["Those reindeer have potential, bro. Rudolph? Total beast. He just needs discipline.",
+       "Rest days. I don't believe in them.",
+       "I didn't leave, I'm building my brand! The gym closed for, like, legal reasons. Some customers got hurt. Weak people, bro.",
+       "Owning a chain of gyms. For animals.",
+       "Push-ups. Two hundred of them. Then I scream into a towel."],
+    ref:{from:"Snowpeak Animal Park",text:"Chad worked with our horses for one month. They now refuse to leave the stables when they see a man in a tank top."},
+    sc:0, fate:"Started 5 a.m. workouts and banned carrots. On 20 December all nine reindeer went on strike and refused to fly. Santa had to rent a helicopter." },
+  { e:"☃️",bg:"#EAF4FB",n:"Mr Chilly",t:"Winter outdoor specialist",sal:20000,
+    cv:{Experience:"Outdoor work every winter since 2021 (December – March): garden decoration, park greeter.",Education:"None (built in a garden)",Skills:"Excellent in cold conditions, never complains about the cold, great with children",Hobbies:"Standing still, carrots (as a nose, not as food)"},
+    letter:"I love winter, I love the cold, and children love me. I'm sure the reindeer will love me too. I only ask that my office has no heating.",
+    a:["I love winter! And at the North Pole winter never really ends, right?",
+       "Heat. Also sunshine. Also hair dryers. Also warm hugs.",
+       "I didn't leave. I melted. It was April. They found my hat in a puddle.",
+       "Depends on the weather, honestly.",
+       "I try to stay cool. Literally. It's a medical thing."],
+    ref:{from:"Greenfield Park",text:"Very popular with children and always on time — from December to March. We never saw him in summer. Every April we just found a carrot and two buttons."},
+    sc:1, fate:"A great leader — until the sleigh reached Australia, where 25 December is the middle of summer. Rudolph brought home a wet hat, a carrot and two buttons." }
+  ]}
+];
+const TITLES=[
+ {min:14,e:"🌟",t:"Talent Whisperer",p:"Every hire was a hit. Santa wants to clone you, and the Easter Bunny is trying to headhunt you."},
+ {min:11,e:"🎯",t:"Headhunter Extraordinaire",p:"A strong team with only a couple of surprises. Christmas went (mostly) to plan."},
+ {min:7,e:"🍀",t:"Lucky Recruiter",p:"Some great hires, some… interesting ones. Christmas happened, and that's what counts."},
+ {min:0,e:"🔥",t:"Chaos Recruiter",p:"Your team was colourful. Very colourful. Santa has asked you to read every CV twice next year."}
+];
+const GRINCH_TITLE={e:"💚",t:"The Grinch's Best Friend",p:"You hired a certain green ‘consultant’. Whatever else happened this year, the tree at HQ is gone."};
+
+/* ================= Telegram ================= */
+const TG=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData!==undefined?window.Telegram.WebApp:null;
+if(TG){try{TG.ready();TG.expand();TG.setHeaderColor&&TG.setHeaderColor("#0A1A33");TG.setBackgroundColor&&TG.setBackgroundColor("#0A1A33")}catch(e){}}
+const haptic=(t)=>{try{if(!TG||!TG.HapticFeedback)return;if(t==="ok"||t==="error"||t==="warning")TG.HapticFeedback.notificationOccurred(t==="ok"?"success":t);else TG.HapticFeedback.impactOccurred(t||"light")}catch(e){}};
+
+/* ================= Helpers ================= */
+const $=s=>document.querySelector(s);
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!==undefined)e.innerHTML=h;return e};
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const k=n=>n<1000?`${n} cookie${n===1?"":"s"}`:`${Math.round(n/1000)}k cookies`;
+const kShort=n=>n<1000?n:Math.round(n/1000)+"k";
+function show(node){const v=$("#view");v.innerHTML="";const s=el("div","screen");s.append(...[].concat(node));v.appendChild(s);window.scrollTo({top:0,behavior:"smooth"})}
+function toast(t){const x=$("#toast");x.textContent=t;x.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>x.classList.remove("show"),2600)}
+const stars=n=>"⭐".repeat(n)+"☆".repeat(3-n);
+
+/* ================= State ================= */
+let G;
+function newGame(){
+  G={vi:0,budget:BUDGET,refs:REFS,hires:[],order:[],ci:0,short:[],seen:{},asked:{},refSeen:{},verdict:{}};
+  VAC.forEach(v=>v.c.forEach((c,i)=>c.key=v.id+i));
+  intro();
+}
+function hud(on,pin=true){
+  $("#hud").hidden=!on;if(!on)return;$("#pin").hidden=!pin;
+  const v=VAC[G.vi];
+  $("#hVac").textContent=G.vi+1;$("#hBud").textContent=kShort(G.budget);$("#hRef").textContent=G.refs;
+  $("#pinTitle").innerHTML=`${v.e} ${v.role}`;
+  $("#pinAd").innerHTML=adHTML(v,true);
+  setPin(false);
+}
+function setPin(o){$("#pin").classList.toggle("open",o);$("#pinBtn").setAttribute("aria-expanded",o)}
+$("#pinBtn").onclick=()=>{haptic();setPin(!$("#pin").classList.contains("open"))};
+function bump(id){const e=$(id);e.classList.remove("bump");void e.offsetWidth;e.classList.add("bump")}
+
+function adHTML(v,compact){
+  return `${compact?"":`<div class="adhead"><div class="ic">${v.e}</div><div><small>Santa Claus Inc. · Vacancy ${VAC.indexOf(v)+1} of 5</small><h2>${v.role}</h2></div></div>`}
+  <div class="sec">The job</div><div>${v.about}</div>
+  <div class="sec">Must have</div><ul class="req">${v.must.map(x=>`<li>${x}</li>`).join("")}</ul>
+  <div class="sec">Nice to have</div><ul class="req">${v.nice.map(x=>`<li>${x}</li>`).join("")}</ul>
+  <div class="sec">Salary</div><div>up to <span class="salary">🍪 ${k(v.budget)} / year</span></div>`;
+}
+
+/* ================= Screens ================= */
+function title(){
+  hud(false);
+  const t=el("div","title",`<div class="lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="logo">🧝📋🎄</div><h1>Elf<br>Resources</h1><div class="tag">HIRING SEASON AT SANTA CLAUS INC.</div>
+    <p class="sub">5 vacancies. 20 candidates.<br>At least one of them is not who he says he is.</p>`);
+  const b=el("button","big","Start your first day ▶");b.onclick=()=>{haptic("medium");newGame()};
+  t.appendChild(b);show(t);
+}
+function intro(){
+  hud(false);
+  const c=el("div","card ribbon memo",`<div class="from">📧 <b>From:</b> Santa Claus, CEO<br><b>To:</b> Head of Elf Resources (you)<br><b>Subject:</b> Welcome aboard! Please hire people. Fast.</div>
+   <p>Ho ho ho! Welcome to your first day. After last year (we don't talk about last year), we have <b>five empty positions</b> and very little time.</p>
+   <p>For each job, you'll meet <b>four candidates</b>. Read their CVs, interview them and shortlist the ones you like. Then hire one.</p>
+   <div class="legend">
+    <div><b>❓ Interview</b>only 2 questions per candidate — choose well</div>
+    <div><b>📞 Reference calls</b>5 for the whole season</div>
+    <div><b>🍪 Salary budget</b>${k(BUDGET)} a year for all five jobs</div>
+    <div><b>💬 Office chat</b>colleagues have opinions. Not all of them are useful</div>
+   </div>
+   <p>Read carefully. Last time we hired a Grinch by mistake.</p><div class="sig">Santa</div>`);
+  const b=el("button","big green","Open the first vacancy ▶");b.onclick=()=>{haptic();vacancy()};
+  show([c,b]);
+}
+function vacancy(){
+  const v=VAC[G.vi];
+  G.order=shuf(v.c);G.ci=0;G.short=[];
+  hud(true,false);
+  const p=el("div","pill red",`📌 Vacancy ${G.vi+1} of 5`);
+  const c=el("div","card ribbon",adHTML(v,false));
+  const n=el("div","swipehint",`Budget left for all remaining jobs: 🍪 ${k(G.budget)}`);
+  const b=el("button","big green","Meet the candidates ▶");b.onclick=()=>{haptic();candidate()};
+  show([p,c,n,b]);
+}
+function dots(){return `<div class="dots">${G.order.map((c,i)=>`<i class="${i===G.ci?"on":G.verdict[c.key]==="yes"?"ok":G.verdict[c.key]==="no"?"no":""}"></i>`).join("")}</div>`}
+
+function candidate(){
+  const v=VAC[G.vi],c=G.order[G.ci];
+  hud(true);
+  G.asked[c.key]=G.asked[c.key]||[];
+  const prog=el("div","progress",`<span>Candidate ${G.ci+1} of ${G.order.length}</span>${dots()}`);
+  const cvRows=Object.entries(c.cv).map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join("");
+  const card=el("div","card cand",`<div class="stamp yes">SHORTLIST</div><div class="stamp no">NOPE</div>
+    <div class="who"><div class="av" style="background:${c.bg}">${c.e}</div><div><h3>${c.n}</h3><div class="t">${c.t}</div><div class="salary">🍪 Expects ${k(c.sal)} / year</div></div></div>
+    <dl class="cv">${cvRows}</dl>
+    <div class="letter">“${c.letter}”</div>
+    ${c.chat?`<div class="chat"><div class="av" style="background:${P[c.chat.who].c}">${P[c.chat.who].e}</div><div class="bub"><b>💬 ${P[c.chat.who].n} · ${P[c.chat.who].r}</b>${c.chat.text}</div></div>`:""}`);
+  const iv=el("div","card");
+  const drawIV=()=>{
+    const asked=G.asked[c.key],full=asked.length>=QPER;
+    iv.innerHTML=`<div class="sec">❓ Interview · ${full?"done":`choose ${QPER-asked.length} more question${QPER-asked.length>1?"s":""}`}</div>`;
+    const qs=el("div","qs");
+    Q.forEach((q,i)=>{
+      const was=asked.includes(i);
+      const b=el("button","q"+(was?" asked":full?" used":""),`${q}${was?`<div class="ans">“${c.a[i]}”</div>`:""}`);
+      b.onclick=()=>{if(was)return;if(full){toast("You've used both questions for this candidate.");return}
+        asked.push(i);haptic();drawIV()};
+      qs.appendChild(b)});
+    iv.appendChild(qs);
+    if(G.refSeen[c.key]){iv.appendChild(el("div","ref",`<b>📞 Reference: ${c.ref.from}</b>“${c.ref.text}”`))}
+    else{const r=el("button","refbtn",G.refs>0?`📞 Call a previous employer (${G.refs} call${G.refs>1?"s":""} left)`:"📞 No reference calls left");
+      r.onclick=()=>{if(G.refs<=0){toast("You've used all 5 reference calls this season.");return}
+        G.refs--;G.refSeen[c.key]=true;haptic("medium");$("#hRef").textContent=G.refs;bump("#hRefWrap");drawIV()};
+      iv.appendChild(r)}
+  };
+  drawIV();
+  const no=el("button","big","✖ Reject"),yes=el("button","big green","✔ Shortlist");
+  no.onclick=()=>decide(false,card);yes.onclick=()=>decide(true,card);
+  const duo=el("div","duo");duo.append(no,yes);
+  const hint=el("div","swipehint","You can also swipe the CV card ← reject · shortlist →");
+  show([prog,card,iv,duo,hint]);
+  swipe(card);
+}
+function decide(ok,card){
+  const c=G.order[G.ci];
+  if(ok&&!G.short.includes(c))G.short.push(c);
+  if(!ok)G.short=G.short.filter(x=>x!==c);
+  G.verdict[c.key]=ok?"yes":"no";
+  haptic(ok?"ok":"light");
+  if(card){card.style.transform=`translateX(${ok?120:-120}%) rotate(${ok?12:-12}deg)`;card.style.opacity="0"}
+  setTimeout(()=>{G.ci++;if(G.ci<G.order.length)candidate();else compare()},card&&!matchMedia("(prefers-reduced-motion: reduce)").matches?260:0);
+}
+function swipe(card){
+  let x0=null,y0=0,dx=0,horiz=null;const yes=card.querySelector(".stamp.yes"),no=card.querySelector(".stamp.no");
+  card.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button!==0)return;x0=e.clientX;y0=e.clientY;dx=0;horiz=null});
+  card.addEventListener("pointermove",e=>{if(x0===null)return;dx=e.clientX-x0;const dy=e.clientY-y0;
+    if(horiz===null&&(Math.abs(dx)>8||Math.abs(dy)>8))horiz=Math.abs(dx)>Math.abs(dy);
+    if(!horiz)return;card.classList.add("drag");card.style.transform=`translateX(${dx}px) rotate(${dx/25}deg)`;
+    yes.style.opacity=Math.max(0,Math.min(1,dx/100));no.style.opacity=Math.max(0,Math.min(1,-dx/100))});
+  const end=()=>{if(x0===null)return;card.classList.remove("drag");
+    if(horiz&&Math.abs(dx)>100)decide(dx>0,card);else{card.style.transform="";yes.style.opacity=0;no.style.opacity=0}x0=null};
+  card.addEventListener("pointerup",end);card.addEventListener("pointercancel",end);card.addEventListener("pointerleave",end);
+}
+
+function compare(){
+  const v=VAC[G.vi];hud(true);
+  const head=el("div","pill gold",`🤝 Decision time: ${v.role}`);
+  const items=[head];
+  if(!G.short.length){
+    const c=el("div","card memo",`<p style="margin:0">You rejected everyone. The vacancy is still open, and Santa is looking at you.</p>`);
+    const again=el("button","big gold","🔁 Look at the candidates again");again.onclick=()=>{haptic();G.ci=0;G.short=[];G.order.forEach(c=>delete G.verdict[c.key]);candidate()};
+    const open=el("button","big","Leave the job empty");open.onclick=()=>hire(null);
+    show([head,c,again,open]);return;
+  }
+  items.push(el("div","swipehint",`Your shortlist. Budget left for this and ${4-G.vi} more job${4-G.vi===1?"":"s"}: 🍪 ${k(G.budget)}`));
+  G.short.forEach(c=>{
+    const asked=G.asked[c.key]||[];
+    const notes=asked.map(i=>`<div><span class="lab">${QS[i]}:</span> “${c.a[i]}”</div>`).join("")+(G.refSeen[c.key]?`<div><span class="lab">Reference:</span> “${c.ref.text}”</div>`:"");
+    const over=c.sal>G.budget;
+    const m=el("div","mini",`<div class="top"><div class="av" style="background:${c.bg}">${c.e}</div><div><h4>${c.n}</h4><div class="s">🍪 ${k(c.sal)} / year ${over?`<span class="over">· over your budget</span>`:c.sal>v.budget?`<span class="over">· above the job's salary</span>`:""}</div></div></div>
+      <div class="notes">${notes||`<div class="s">You didn't interview or check this candidate.</div>`}</div>
+      <div class="cvbox"><dl class="cv">${Object.entries(c.cv).map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl><div class="letter">“${c.letter}”</div></div>`);
+    const acts=el("div","acts");const more=el("button","more","📄 CV");const h=el("button","hire","✔ Hire");
+    more.onclick=()=>{m.classList.toggle("full");more.textContent=m.classList.contains("full")?"📄 Hide CV":"📄 CV"};
+    h.onclick=()=>{if(c.sal>G.budget){haptic("error");toast(`Mrs Claus: “We can't afford ${k(c.sal)}. We have ${k(G.budget)} left.”`);return}hire(c)};
+    acts.append(more,h);m.appendChild(acts);items.push(m)});
+  const open=el("button","ghost","Leave this job empty");open.onclick=()=>hire(null);
+  items.push(open);show(items);
+}
+function hire(c){
+  const v=VAC[G.vi];
+  G.hires.push({v,c});
+  if(c){G.budget-=c.sal}
+  haptic(c?"ok":"warning");hud(true,false);bump("#hBudWrap");
+  const lines=c?[`You hired <b>${c.n}</b> as ${v.role}.`,`Salary: 🍪 ${k(c.sal)} a year. Budget left: <b>${k(G.budget)}</b>.`,`We'll see how it goes…`]
+              :[`You left the <b>${v.role}</b> job empty.`,`Someone will have to do this work. Probably Santa.`];
+  const card=el("div","card ribbon memo",`<div style="text-align:center;font-size:52px">${c?c.e:"🪑"}</div>${lines.map(x=>`<p style="text-align:center">${x}</p>`).join("")}`);
+  G.vi++;
+  const b=el("button","big green",G.vi<VAC.length?"Next vacancy ▶":"Christmas is coming… ▶");
+  b.onclick=()=>{haptic();G.vi<VAC.length?vacancy():finale()};
+  show([card,b]);
+}
+function finale(){
+  hud(false);
+  const score=G.hires.reduce((s,h)=>s+(h.c?h.c.sc:0),0);
+  const grinch=G.hires.some(h=>h.c&&h.c.grinch);
+  const T=grinch?GRINCH_TITLE:TITLES.find(t=>score>=t.min);
+  const filled=G.hires.filter(h=>h.c).length;
+  const top=el("div","card ribbon ending",`<div class="pill gold" style="display:inline-flex">ONE YEAR LATER…</div><div class="em" style="margin-top:6px">${T.e}</div><h2>${T.t}</h2><p>${T.p}</p>
+    <div class="kpis"><div class="kpi"><b>${score} / 15</b><span>⭐ team score</span></div><div class="kpi"><b>${filled} / 5</b><span>🪑 jobs filled</span></div>
+    <div class="kpi"><b>${kShort(G.budget)}</b><span>🍪 budget left</span></div><div class="kpi"><b>${REFS-G.refs} / ${REFS}</b><span>📞 reference calls used</span></div></div>`);
+  const fates=G.hires.map(({v,c})=>el("div","fate",`<div class="r">${v.e} ${v.role}</div>
+    <div class="h"><span>${c?c.e+" "+c.n:"🪑 Nobody"}</span><span class="stars">${stars(c?c.sc:0)}</span></div><p>${c?c.fate:v.open}</p>`));
+  const best=el("div","card memo",`<div class="sec">🔎 The best candidates were…</div>${VAC.map(v=>{const b=v.c.find(x=>x.sc===3);return `<div style="margin:4px 0">${v.e} <b>${b.e} ${b.n}</b> — ${v.role}</div>`}).join("")}<p class="hint" style="margin-top:8px">Play again and try different interview questions: every candidate has a secret.</p>`);
+  const sh=el("button","big green","📤 Share my result");sh.onclick=()=>share(T,score);
+  const again=el("button","big","🔁 Play again");again.onclick=()=>{haptic("medium");newGame()};
+  const tt=el("button","ghost","Back to the title screen");tt.onclick=title;
+  show([top,...fates,best,sh,again,tt]);
+  if(!grinch&&score>=11){haptic("ok");burstSnow()}else haptic(grinch?"error":"warning");
+}
+function share(T,score){
+  const team=G.hires.map(h=>h.c?h.c.e:"🪑").join(" ");
+  const text=`🧝 Elf Resources: Hiring Season\nI hired a team for Santa Claus Inc.!\nMy HR title: ${T.e} ${T.t}\nTeam score: ${score}/15  ${team}`;
+  const url=location.href.split("#")[0];
+  const link="https://t.me/share/url?url="+encodeURIComponent(url)+"&text="+encodeURIComponent(text);
+  if(TG&&TG.openTelegramLink){try{TG.openTelegramLink(link);return}catch(e){}}
+  const done=()=>toast("Result copied! Paste it into a chat.");
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(done,()=>window.open(link,"_blank"));else window.open(link,"_blank");
+}
+
+/* ================= Snow ================= */
+const cv=$("#snow"),cx=cv.getContext("2d");let W,H,flakes=[],boost=0;
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function rs(){W=cv.width=innerWidth*devicePixelRatio;H=cv.height=innerHeight*devicePixelRatio;cv.style.width=innerWidth+"px";cv.style.height=innerHeight+"px"}
+addEventListener("resize",rs);rs();
+for(let i=0;i<70;i++)flakes.push({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*2.2+.8)*devicePixelRatio,s:Math.random()*.6+.3,w:Math.random()*Math.PI*2});
+function burstSnow(){boost=180}
+function frame(){cx.clearRect(0,0,W,H);cx.fillStyle="rgba(255,255,255,.85)";
+  const sp=1+(boost>0?2.5:0);if(boost>0)boost--;
+  for(const f of flakes){f.y+=f.s*sp*devicePixelRatio;f.w+=.01;f.x+=Math.sin(f.w)*.4*devicePixelRatio;if(f.y>H){f.y=-5;f.x=Math.random()*W}
+    cx.beginPath();cx.arc(f.x,f.y,f.r,0,Math.PI*2);cx.fill()}
+  requestAnimationFrame(frame)}
+if(!reduce)frame();
+
+title();
+</script>
+</body>
+</html>
